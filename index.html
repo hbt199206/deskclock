@@ -305,7 +305,7 @@ select { margin-top: 6px; padding: 9px 10px; }
   <div class="panel card">
     <div class="panel-title">1. วิทยุออนไลน์</div>
     <div class="field">
-      <label for="radio-search">พิมพ์ชื่อคลื่น (เช่น cool, soma, paradise, bossa)</label>
+      <label for="radio-search">พิมพ์ชื่อคลื่น (เช่น cool, soma, sleep, หลับ, bossa)</label>
       <input type="text" id="radio-search" placeholder="พิมพ์เพื่อกรองรายชื่อ..." autocomplete="off" autocorrect="off" autocapitalize="off">
       <select id="radio-select" onchange="onRadioDropdownChange()"></select>
     </div>
@@ -320,6 +320,18 @@ select { margin-top: 6px; padding: 9px 10px; }
       <input type="text" id="custom-url" placeholder="https://..." autocomplete="off" autocorrect="off" autocapitalize="off">
       <div class="actions"><button type="button" class="btn" onclick="applyCustomStreamUrl()">ใช้ลิงก์นี้และบันทึก</button></div>
     </div>
+  </div>
+
+  <div class="panel card">
+    <div class="panel-title">1.1 ฟังจาก RadioHear (ฝังในหน้านี้)</div>
+    <div class="actions" style="margin-top:0;">
+      <button type="button" class="btn btn-p" onclick="loadRadioHear('https://radiohear.com/mood/sleep')">😴 Sleep</button>
+      <button type="button" class="btn btn-p" onclick="loadRadioHear('https://radiohear.com/country/th')">🇹🇭 วิทยุไทย</button>
+      <button type="button" class="btn" onclick="closeRadioHear()">ปิด</button>
+      <a id="rh-open" class="btn" href="https://radiohear.com/mood/sleep" target="_blank">เปิดในแท็บใหม่</a>
+    </div>
+    <div id="rh-note" class="status-box" style="display:none;">ถ้าพื้นที่ด้านล่างว่างเปล่า แปลว่าเว็บ RadioHear ไม่อนุญาตให้ฝัง ให้กด "เปิดในแท็บใหม่" แทน</div>
+    <iframe id="rh-frame" src="about:blank" style="display:none;width:100%;height:520px;margin-top:10px;border:1px solid rgba(128,128,128,0.3);border-radius:8px;background:#fff;"></iframe>
   </div>
 
   <div class="panel card">
@@ -429,41 +441,158 @@ var THAI_MONTHS = ["มกราคม", "กุมภาพันธ์", "ม�
 var THAI_MONTHS_SHORT = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 var DARK_THEMES = { dark: 1, black: 1 };
 
+var RADIO_CATEGORIES = [
+  { key: "thai",   label: "เพลงไทย" },
+  { key: "sleep",  label: "Sleep / ผ่อนคลาย / แอมเบียนต์" },
+  { key: "chill",  label: "ชิล / ฟังทำงาน" },
+  { key: "world",  label: "สากลหลากแนว" },
+  { key: "web",    label: "ฟังผ่านเว็บสถานี" },
+  { key: "custom", label: "ลิงก์ของฉัน" }
+];
+
 var RADIO_STATIONS = [
-    { id: "coolfahrenheit", name: "COOLfahrenheit 93 (เพลงไทยฟังสบาย)", short: "COOLfahrenheit 93",
-      url: "https://coolism-web.cdn.byteark.com/;stream/1", backupUrl: "https://coolism-web3rd.cdn.byteark.com/stream/1/",
-      officialUrl: "https://www.coolism.net/", note: "MP3 128kbps (มีลิงก์สำรอง)" },
-    { id: "greenwave_1065", name: "Green Wave 106.5 (ฟังผ่านเว็บ)", short: "Green Wave 106.5",
-      url: "", backupUrl: "", officialUrl: "https://atime.live/greenwave", note: "ไม่มีลิงก์สตรีมสาธารณะ กด 'เปิดเว็บสถานี' เพื่อฟัง" },
-    { id: "family_news_1060", name: "106 ครอบครัวข่าว (ฟังผ่านเว็บ)", short: "106 ครอบครัวข่าว",
-      url: "", backupUrl: "", officialUrl: "https://www.google.com/search?q=" + encodeURIComponent("106 ครอบครัวข่าว ฟังสด"),
-      note: "ไม่มีลิงก์สตรีมสาธารณะ กด 'เปิดเว็บสถานี' เพื่อค้นหน้าฟังสด" },
-    { id: "soma_groovesalad", name: "SomaFM Groove Salad (ชิล 24 ชม.)", short: "Groove Salad",
-      url: "https://hls.somafm.com/hls/groovesalad/128k/program.m3u8", backupUrl: "https://ice1.somafm.com/groovesalad-128-mp3",
-      officialUrl: "https://somafm.com/groovesalad/", note: "เพลงต่อเนื่อง ไม่มีโฆษณา" },
-    { id: "soma_bossa", name: "SomaFM Bossa Beyond (บอสซาโนวา 24 ชม.)", short: "Bossa Beyond",
-      url: "https://ice1.somafm.com/bossa-256-mp3", backupUrl: "https://ice2.somafm.com/bossa-256-mp3",
-      officialUrl: "https://somafm.com/", note: "เพลงต่อเนื่อง ไม่มีโฆษณา" },
-    { id: "soma_lush", name: "SomaFM Lush (เสียงร้องหญิงนุ่มๆ 24 ชม.)", short: "Lush",
-      url: "https://ice1.somafm.com/lush-128-mp3", backupUrl: "https://ice2.somafm.com/lush-128-mp3",
-      officialUrl: "https://somafm.com/", note: "เพลงต่อเนื่อง ไม่มีโฆษณา" },
-    { id: "soma_seventies", name: "SomaFM Left Coast 70s (ร็อกนุ่มยุค 70)", short: "Left Coast 70s",
-      url: "https://ice1.somafm.com/seventies-320-mp3", backupUrl: "https://ice2.somafm.com/seventies-320-mp3",
-      officialUrl: "https://somafm.com/", note: "เพลงต่อเนื่อง 320kbps (ใช้เน็ตมากกว่า)" },
-    { id: "soma_dronezone", name: "SomaFM Drone Zone (แอมเบียนต์ ฟังตอนนอน 24 ชม.)", short: "Drone Zone",
-      url: "https://ice1.somafm.com/dronezone-128-mp3", backupUrl: "https://ice2.somafm.com/dronezone-128-mp3",
-      officialUrl: "https://somafm.com/dronezone/", note: "แอมเบียนต์ ไม่มีเสียงร้อง ไม่มีโฆษณา" },
-    { id: "soma_deepspace", name: "SomaFM Deep Space One (แอมเบียนต์อวกาศ 24 ชม.)", short: "Deep Space One",
-      url: "https://ice1.somafm.com/deepspaceone-128-mp3", backupUrl: "https://ice2.somafm.com/deepspaceone-128-mp3",
-      officialUrl: "https://somafm.com/deepspaceone/", note: "แอมเบียนต์ สงบ ไม่มีโฆษณา" },
-    { id: "soma_fluid", name: "SomaFM Fluid (บีตนุ่มๆ ฟังทำงาน 24 ชม.)", short: "Fluid",
-      url: "https://ice1.somafm.com/fluid-128-mp3", backupUrl: "https://ice2.somafm.com/fluid-128-mp3",
-      officialUrl: "https://somafm.com/fluid/", note: "บรรเลงบีตนุ่ม ไม่มีโฆษณา" },
-    { id: "radio_paradise", name: "Radio Paradise Main Mix (สากลหลากแนว)", short: "Radio Paradise",
-      url: "https://stream.radioparadise.com/aac-128", backupUrl: "https://stream.radioparadise.com/mp3-128",
-      officialUrl: "https://radioparadise.com/", note: "เพลงต่อเนื่อง ไม่มีโฆษณา" },
-    { id: "custom_stream", name: "ลิงก์สตรีมที่กำหนดเอง", short: "ลิงก์ของฉัน",
-      url: "", backupUrl: "", officialUrl: "", note: "ใช้ลิงก์ HTTPS ที่กรอกไว้" }
+  /* ---------- เพลงไทย ---------- */
+  {
+    id: "coolfahrenheit", cat: "thai", tags: "cool คูล ไทย",
+    name: "COOLfahrenheit 93 (เพลงไทยฟังสบาย)",
+    short: "COOLfahrenheit 93",
+    url: "https://coolism-web.cdn.byteark.com/;stream/1",
+    backupUrl: "https://coolism-web3rd.cdn.byteark.com/stream/1/",
+    officialUrl: "https://www.coolism.net/",
+    note: "MP3 128kbps (มีลิงก์สำรอง)"
+  },
+
+  /* ---------- Sleep / ผ่อนคลาย ---------- */
+  {
+    id: "soma_dronezone", cat: "sleep", tags: "sleep หลับ นอน ambient แอมเบียนต์ drone",
+    name: "SomaFM Drone Zone (แอมเบียนต์ ฟังตอนนอน 24 ชม.)",
+    short: "Drone Zone",
+    url: "https://ice1.somafm.com/dronezone-128-mp3",
+    backupUrl: "https://ice2.somafm.com/dronezone-128-mp3",
+    officialUrl: "https://somafm.com/dronezone/",
+    note: "MP3 128kbps • แอมเบียนต์ ไม่มีเสียงร้อง"
+  },
+  {
+    id: "soma_deepspace", cat: "sleep", tags: "sleep หลับ นอน ambient แอมเบียนต์ space อวกาศ",
+    name: "SomaFM Deep Space One (แอมเบียนต์อวกาศ 24 ชม.)",
+    short: "Deep Space One",
+    url: "https://ice1.somafm.com/deepspaceone-128-mp3",
+    backupUrl: "https://ice2.somafm.com/deepspaceone-128-mp3",
+    officialUrl: "https://somafm.com/deepspaceone/",
+    note: "MP3 128kbps • แอมเบียนต์ สงบ ไม่มีโฆษณา"
+  },
+  {
+    id: "soma_synphaera", cat: "sleep", tags: "sleep หลับ นอน ambient แอมเบียนต์ synphaera",
+    name: "SomaFM Synphaera (แอมเบียนต์ลอยๆ ฟังตอนนอน)",
+    short: "Synphaera",
+    url: "https://ice1.somafm.com/synphaera-128-mp3",
+    backupUrl: "https://ice2.somafm.com/synphaera-128-mp3",
+    officialUrl: "https://somafm.com/synphaera/",
+    note: "MP3 128kbps • ลิงก์ตามรูปแบบ SomaFM ยังไม่ได้ทดสอบ กด 'ทดสอบคลื่นนี้' ก่อน"
+  },
+  {
+    id: "soma_lush", cat: "sleep", tags: "sleep หลับ นอน relax ผ่อนคลาย lush",
+    name: "SomaFM Lush (เสียงร้องหญิงนุ่มๆ 24 ชม.)",
+    short: "Lush",
+    url: "https://ice1.somafm.com/lush-128-mp3",
+    backupUrl: "https://ice2.somafm.com/lush-128-mp3",
+    officialUrl: "https://somafm.com/",
+    note: "MP3 128kbps • เพลงต่อเนื่อง ไม่มีโฆษณา"
+  },
+
+  /* >>> เพิ่มคลื่น Sleep ใหม่ตรงนี้ <<<
+     คัดลอกบล็อกด้านบนหนึ่งบล็อก แล้วเปลี่ยน id / name / short / url
+     ใช้ลิงก์ MP3 ที่ขึ้นต้น https:// (หาได้ที่ radio-browser.info ช่อง Stream URL)
+     ตัวอย่างโครง (ลบเครื่องหมายคอมเมนต์เมื่อมีลิงก์จริง):
+  {
+    id: "epic_classical_sunrise", cat: "sleep", tags: "sleep หลับ นอน classical คลาสสิก",
+    name: "EPIC CLASSICAL - Classical Sunrise (คลาสสิกผ่อนคลาย)",
+    short: "Classical Sunrise",
+    url: "https://...วางลิงก์ตรงนี้...", backupUrl: "",
+    officialUrl: "https://epic-classical.com/",
+    note: "MP3 192kbps"
+  },
+  */
+
+  /* ---------- ชิล / ฟังทำงาน ---------- */
+  {
+    id: "soma_groovesalad", cat: "chill", tags: "chill ชิล groove salad",
+    name: "SomaFM Groove Salad (ชิล 24 ชม.)",
+    short: "Groove Salad",
+    url: "https://ice1.somafm.com/groovesalad-128-mp3",
+    backupUrl: "https://ice2.somafm.com/groovesalad-128-mp3",
+    officialUrl: "https://somafm.com/groovesalad/",
+    note: "MP3 128kbps • เพลงต่อเนื่อง ไม่มีโฆษณา"
+  },
+  {
+    id: "soma_fluid", cat: "chill", tags: "chill ชิล ทำงาน fluid",
+    name: "SomaFM Fluid (บีตนุ่มๆ ฟังทำงาน 24 ชม.)",
+    short: "Fluid",
+    url: "https://ice1.somafm.com/fluid-128-mp3",
+    backupUrl: "https://ice2.somafm.com/fluid-128-mp3",
+    officialUrl: "https://somafm.com/fluid/",
+    note: "MP3 128kbps • บรรเลงบีตนุ่ม ไม่มีโฆษณา"
+  },
+  {
+    id: "soma_bossa", cat: "chill", tags: "chill ชิล bossa บอสซาโนวา",
+    name: "SomaFM Bossa Beyond (บอสซาโนวา 24 ชม.)",
+    short: "Bossa Beyond",
+    url: "https://ice1.somafm.com/bossa-256-mp3",
+    backupUrl: "https://ice2.somafm.com/bossa-256-mp3",
+    officialUrl: "https://somafm.com/",
+    note: "MP3 256kbps • เพลงต่อเนื่อง ไม่มีโฆษณา"
+  },
+  {
+    id: "soma_seventies", cat: "chill", tags: "chill 70s ร็อก rock seventies",
+    name: "SomaFM Left Coast 70s (ร็อกนุ่มยุค 70)",
+    short: "Left Coast 70s",
+    url: "https://ice1.somafm.com/seventies-320-mp3",
+    backupUrl: "https://ice2.somafm.com/seventies-320-mp3",
+    officialUrl: "https://somafm.com/",
+    note: "MP3 320kbps • ใช้เน็ตมากกว่า"
+  },
+
+  /* ---------- สากลหลากแนว ---------- */
+  {
+    id: "radio_paradise", cat: "world", tags: "paradise สากล",
+    name: "Radio Paradise Main Mix (สากลหลากแนว)",
+    short: "Radio Paradise",
+    url: "https://stream.radioparadise.com/mp3-128",
+    backupUrl: "https://stream.radioparadise.com/aac-128",
+    officialUrl: "https://radioparadise.com/",
+    note: "MP3/AAC 128kbps • เพลงต่อเนื่อง ไม่มีโฆษณา"
+  },
+
+  /* ---------- ฟังผ่านเว็บสถานี (ไม่มีลิงก์สตรีมตรง) ---------- */
+  {
+    id: "greenwave_1065", cat: "web", tags: "green wave greenwave",
+    name: "Green Wave 106.5 (เปิดเว็บสถานี)",
+    short: "Green Wave 106.5",
+    url: "",
+    backupUrl: "",
+    officialUrl: "https://atime.live/greenwave",
+    note: "ไม่มีลิงก์สตรีมตรงในโค้ด — กด 'เปิดเว็บสถานี'"
+  },
+  {
+    id: "family_news_1060", cat: "web", tags: "ข่าว news ครอบครัวข่าว",
+    name: "106 ครอบครัวข่าว (ค้นหน้าฟังสด)",
+    short: "106 ครอบครัวข่าว",
+    url: "",
+    backupUrl: "",
+    officialUrl: "https://www.google.com/search?q=" + encodeURIComponent("106 ครอบครัวข่าว ฟังสด"),
+    note: "ไม่มีลิงก์สตรีมตรงในโค้ด — กด 'เปิดเว็บสถานี'"
+  },
+
+  /* ---------- ลิงก์ของฉัน ---------- */
+  {
+    id: "custom_stream", cat: "custom", tags: "custom ลิงก์",
+    name: "ลิงก์สตรีมที่กำหนดเอง",
+    short: "ลิงก์ของฉัน",
+    url: "",
+    backupUrl: "",
+    officialUrl: "",
+    note: "ใช้ลิงก์ HTTPS ที่กรอกไว้"
+  }
 ];
 
 /* All 928 districts. Row: amp_code|province_index|district_th|district_en|lat|lon */
@@ -1577,15 +1706,34 @@ function applyCustomStreamUrl() {
 }
 
 /* ===================== Settings UI ===================== */
+function loadRadioHear(url) {
+    var f = $("rh-frame"), a = $("rh-open"), n = $("rh-note");
+    if (!f) { return; }
+    f.style.display = "block";
+    if (n) { n.style.display = "block"; }
+    if (a) { a.href = url; }
+    f.src = url;
+}
+function closeRadioHear() {
+    var f = $("rh-frame"), n = $("rh-note");
+    if (f) { f.src = "about:blank"; f.style.display = "none"; }
+    if (n) { n.style.display = "none"; }
+}
+/* รายการคลื่นแบบแยกหมวด (optgroup) ค้นหาได้จากชื่อ หมวด และคำใน tags เช่น พิมพ์ sleep หรือ หลับ */
 function populateRadioSelect(query) {
-    var sel = $("radio-select"), q = normalizeText(query), html = "", any = false, i, st;
+    var sel = $("radio-select"), q = normalizeText(query), html = "", any = false, c, i, st, opts, cat;
     if (!sel) { return; }
-    for (i = 0; i < RADIO_STATIONS.length; i++) {
-        st = RADIO_STATIONS[i];
-        if (!q || normalizeText(st.name).indexOf(q) !== -1) {
-            html += '<option value="' + st.id + '"' + (st.id === appState.radioId ? ' selected="selected"' : "") + ">" + escHtml(st.name) + "</option>";
-            any = true;
+    for (c = 0; c < RADIO_CATEGORIES.length; c++) {
+        cat = RADIO_CATEGORIES[c];
+        opts = "";
+        for (i = 0; i < RADIO_STATIONS.length; i++) {
+            st = RADIO_STATIONS[i];
+            if ((st.cat || "world") !== cat.key) { continue; }
+            if (!q || normalizeText(st.name + " " + (st.tags || "") + " " + cat.label).indexOf(q) !== -1) {
+                opts += '<option value="' + st.id + '"' + (st.id === appState.radioId ? ' selected="selected"' : "") + ">" + escHtml(st.name) + "</option>";
+            }
         }
+        if (opts) { html += '<optgroup label="' + escHtml(cat.label) + '">' + opts + "</optgroup>"; any = true; }
     }
     if (!any) { html = '<option value="">-- ไม่พบสถานี --</option>'; }
     sel.innerHTML = html;
